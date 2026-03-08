@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мой Сейф</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/dark.css">
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div id="auth">
+        <h2>Введите пароль</h2>
+        <input type="password" id="p" placeholder="Пароль...">
+        <button onclick="login()">ВОЙТИ</button>
+    </div>
+
+    <div id="app" style="display:none">
+        <h1>🔒 Мое Облако</h1>
+        <div style="border:1px solid #555; padding:15px; border-radius:10px">
+            <input id="t" placeholder="Заголовок (напр. Ссылка на видео)">
+            <textarea id="c" placeholder="Текст или ссылка"></textarea>
+            <select id="y"><option value="note">Заметка</option><option value="link">Ссылка</option></select>
+            <button onclick="add()" style="background:green">СОХРАНИТЬ</button>
+        </div>
+        <div id="list" style="margin-top:20px"></div>
+    </div>
+
+    <script>
+        // ТВОИ ДАННЫЕ (ПРОВЕРЬ ИХ!)
+        const URL = "https://pokndnygducdizmuajek.supabase.co";
+        const KEY = "sb_publishable_38t8s0j-MLQnwgQDfH471w_M7hDZCdt";
+        const PASS = "3107"; // Можешь сменить на свой
+
+        const sb = supabase.createClient(URL, KEY);
+
+        function login() {
+            if (document.getElementById('p').value === PASS) {
+                document.getElementById('auth').style.display='none';
+                document.getElementById('app').style.display='block';
+                show();
+            } else { alert("Неверно!"); }
+        }
+
+        async function add() {
+            const title = document.getElementById('t').value;
+            const content = document.getElementById('c').value;
+            const type = document.getElementById('y').value;
+            if(!title || !content) return alert("Заполни всё!");
+
+            const { error } = await sb.from('my_vault').insert([{ title, content, type }]);
+            if(error) alert("Ошибка базы: " + error.message);
+            else { 
+                document.getElementById('t').value=''; 
+                document.getElementById('c').value=''; 
+                show(); 
+            }
+        }
+
+        async function show() {
+            const { data, error } = await sb.from('my_vault').select('*').order('id', {ascending:false});
+            const out = document.getElementById('list');
+            out.innerHTML = error ? "Ошибка: " + error.message : "";
+            if (data) data.forEach(i => {
+                out.innerHTML += `<div style="border-bottom:1px solid #444; padding:10px">
+                    <b>${i.title}</b><br>
+                    ${i.type==='note' ? i.content : '<a href="'+i.content+'" target="_blank">Открыть ссылку</a>'}
+                    <button onclick="del(${i.id})" style="background:red; padding:2px 5px; margin-left:10px">Удалить</button>
+                </div>`;
+            });
+        }
+
+        async function del(id) {
+            if(confirm("Удалить?")) {
+                await sb.from('my_vault').delete().eq('id', id);
+                show();
+            }
+        }
+    </script>
+</body>
+</html>
